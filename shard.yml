@@ -1,0 +1,12 @@
+name: garnet-text-harfbuzz
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+description: HarfBuzz font shaping and outlines for Garnet text
+dependencies:
+  garnet-content:
+    path: ../content
+  garnet-text:
+    path: ../text
+  harfbuzz:
+    path: ../harfbuzz.cr
