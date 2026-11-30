@@ -5,8 +5,11 @@ license: MIT
 description: HarfBuzz font shaping and outlines for Garnet text
 dependencies:
   garnet-content:
-    path: ../content
+    github: garnet-engine/content
+    branch: main
   garnet-text:
-    path: ../text
+    github: garnet-engine/text
+    branch: main
   harfbuzz:
-    path: ../harfbuzz.cr
+    github: garnet-engine/harfbuzz.cr
+    branch: main
