@@ -9,6 +9,8 @@ module Garnet::Text
   # `garnet-text-layout` for paragraph wrapping and bidirectional ordering.
   class HarfBuzzFont < Font
     @font : ::HarfBuzz::Font
+    @metrics : Metrics?
+    @glyph_paths = {} of UInt32 => Vector::Path
 
     def initialize(source : Content::Source, face_index : UInt32 = 0)
       @font = source.open { |io| ::HarfBuzz::Font.new(io, face_index) }
@@ -26,9 +28,11 @@ module Garnet::Text
     end
 
     def metrics : Metrics
-      value = @font.metrics
-      scale = 1_f32/@font.units_per_em
-      Metrics.new(value.ascender*scale, -value.descender*scale, value.line_gap*scale)
+      @metrics ||= begin
+        value = @font.metrics
+        scale = 1_f32/@font.units_per_em
+        Metrics.new(value.ascender*scale, -value.descender*scale, value.line_gap*scale)
+      end
     end
 
     def supports?(char : Char) : Bool
@@ -40,15 +44,17 @@ module Garnet::Text
     end
 
     def glyph_path(id : UInt32) : Vector::Path
-      scale = 1.0/@font.units_per_em
-      Vector::Path.build do |builder|
-        @font.outline(id).each do |command|
-          a, b, c = command.a, command.b, command.c
-          case command.verb
-          when .move?  then builder.move_to(a[0]*scale, -a[1]*scale)
-          when .line?  then builder.line_to(a[0]*scale, -a[1]*scale)
-          when .cubic? then builder.curve_to(a[0]*scale, -a[1]*scale, b[0]*scale, -b[1]*scale, c[0]*scale, -c[1]*scale)
-          when .close? then builder.close
+      @glyph_paths[id] ||= begin
+        scale = 1.0/@font.units_per_em
+        Vector::Path.build do |builder|
+          @font.outline(id).each do |command|
+            a, b, c = command.a, command.b, command.c
+            case command.verb
+            when .move?  then builder.move_to(a[0]*scale, -a[1]*scale)
+            when .line?  then builder.line_to(a[0]*scale, -a[1]*scale)
+            when .cubic? then builder.curve_to(a[0]*scale, -a[1]*scale, b[0]*scale, -b[1]*scale, c[0]*scale, -c[1]*scale)
+            when .close? then builder.close
+            end
           end
         end
       end
